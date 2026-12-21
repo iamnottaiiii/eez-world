@@ -2430,6 +2430,9 @@ html[data-uitheme="ocean"] {
   vertical-align: 2px;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--bg) 70%, transparent);
 }
+.alerts-btn[hidden], .alerts-panel[hidden] {
+  display: none !important;
+}
 .alerts-btn .alerts-dot[hidden] {
   display: none;
 }

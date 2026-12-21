@@ -2431,6 +2431,11 @@ var lastSendAt = 0;
       try{ json = JSON.parse(opts.body); }catch(e){ json = {}; }
     }
     var loggedIn = !!loadSession();
+    if(!loggedIn && method !== 'GET'
+        && p !== '/api/auth/login' && p !== '/api/auth/register'
+        && p !== '/api/stack/skip'){
+      throw Object.assign(new Error('log in first'), {status:401});
+    }
     var viewer = demoViewerId();
     var demoViewer = isDemoViewer();
     var d = demoState();
@@ -2804,7 +2809,7 @@ var lastSendAt = 0;
   function askPanelHtml() {
     if (!state.me) {
       return `<section class="ask-guest ask-sticky">
-           <p class="hint"><a href="#/login">log in</a> to ask. Anyone can answer, no names.</p>
+           <p class="hint"><a href="#/login">log in</a> to ask and answer.</p>
          </section>`;
     }
     return `<section class="ask-panel ask-sticky" aria-label="ask a question">
@@ -2962,7 +2967,7 @@ var lastSendAt = 0;
         ? `<button type="button" class="linklike" data-ans-edit="${escapeHtml(a.id)}">edit</button>`
         : "";
       // reply control shows only on other people's answers, never your own
-      const rep = !isReply && !a.mine
+      const rep = state.me && !isReply && !a.mine
         ? `<button type="button" class="linklike" data-ans-reply="${escapeHtml(a.id)}">reply</button>`
         : "";
       return edit || rep ? `<div class="ans-actions">${edit}${rep}</div>` : "";
@@ -2985,7 +2990,7 @@ var lastSendAt = 0;
       })
       .join("");
     const reply =
-      q.kind === "poll" || myTop
+      !state.me || q.kind === "poll" || myTop
         ? ""
         : `<form class="reply-row ans-form" data-qid="${escapeHtml(q.id)}">
             <label class="sr-only" for="ans-${escapeHtml(q.id)}">answer</label>
@@ -3011,6 +3016,7 @@ var lastSendAt = 0;
       pollEl.querySelectorAll(".poll-opt").forEach((btn) => {
         btn.addEventListener("click", async () => {
           if (btn.disabled) return;
+          if (!(await requireLogin())) return;
           pollEl.classList.add("posting-pending");
           try {
             await api(`/api/questions/${pollEl.getAttribute("data-qid")}/vote`, {
@@ -3030,6 +3036,7 @@ var lastSendAt = 0;
     root.querySelectorAll(".ans-form").forEach((form) => {
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (!(await requireLogin())) return;
         const btn = form.querySelector('button[type="submit"]');
         const restore = btnBusy(btn, "sending");
         if (!restore) return; // already in flight — ignore the second tap
@@ -3103,7 +3110,8 @@ var lastSendAt = 0;
 
     // reply to someone else's answer (one level deep)
     root.querySelectorAll("[data-ans-reply]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
+        if (!(await requireLogin())) return;
         const box = btn.closest("[data-answer]");
         if (!box) return;
         const existing = box.querySelector(":scope > .ans-reply-form");
@@ -3389,9 +3397,10 @@ var lastSendAt = 0;
       );
     }
 
-    el.querySelector('[data-act="answer"]').addEventListener("click", (e) => {
+    el.querySelector('[data-act="answer"]').addEventListener("click", async (e) => {
       e.stopPropagation();
       closeMore();
+      if (!(await requireLogin())) return;
       box.hidden = false;
       el.classList.add("answering");
       ta.focus();
@@ -3401,6 +3410,7 @@ var lastSendAt = 0;
 
     box.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!(await requireLogin())) return;
       const text = String(new FormData(box).get("body") || "").trim();
       if (!text || box.dataset.busy) return; // already sending — ignore the second tap
       box.dataset.busy = "1";
@@ -4077,7 +4087,7 @@ var lastSendAt = 0;
      present) is posted with share_id to /api/conversations/from-weekly so the
      1:1 thread opens with the commenter, not the share author. */
   function msgBtnHtml(commentId, isMine) {
-    if (isMine) return "";
+    if (!state.me || isMine) return "";
     var cattr = commentId ? ` data-comment="${escapeHtml(commentId)}"` : "";
     return `<button type="button" class="btn sm w-msg-btn"${cattr}>message</button>`;
   }
@@ -4095,11 +4105,11 @@ var lastSendAt = 0;
       <div class="w-share-body">${escapeHtml(s.body)}</div>
       <div class="w-share-actions">${msgBtnHtml(null, s.mine)}</div>
       ${comments ? `<div class="w-comments">${comments}</div>` : ""}
-      <form class="w-comment-form" data-share="${escapeHtml(s.id)}">
+      ${state.me ? `<form class="w-comment-form" data-share="${escapeHtml(s.id)}">
         <label class="sr-only" for="wc-${escapeHtml(s.id)}">comment</label>
         <textarea id="wc-${escapeHtml(s.id)}" name="body" required maxlength="1000" placeholder="comment…" rows="2"></textarea>
         <button class="btn sm" type="submit">comment</button>
-      </form>
+      </form>` : ""}
       <div class="w-msgbox" hidden>
         <form class="w-msg-form" data-share="${escapeHtml(s.id)}">
           <p class="hint">message this person. opens a 1:1 thread</p>
@@ -4152,6 +4162,17 @@ var lastSendAt = 0;
   function mountWeeklyCard(idx, mode) {
     const stage = app.querySelector(".stage");
     if (!stage) return;
+    if (state.wLocked && !state.me) {
+      stage.innerHTML = `
+        <article class="slide w-slide" id="slide">
+          <div class="slide-body">
+            <p class="hint">log in to share what you did and see everyone else's shares.</p>
+            <div><a class="btn primary" href="#/login">share</a></div>
+          </div>
+        </article>`;
+      enterSlide(stage.querySelector(".slide"), mode || "forward");
+      return;
+    }
     if (state.wLocked) {
       stage.innerHTML = `
         <article class="slide w-slide" id="slide">
@@ -4169,6 +4190,7 @@ var lastSendAt = 0;
       if (comp) {
         comp.addEventListener("submit", async (e) => {
           e.preventDefault();
+          if (!(await requireLogin())) return;
           const btn = comp.querySelector('button[type="submit"]');
           const restore = btnBusy(btn, "sharing");
           if (!restore) return; // already in flight — ignore the second tap
@@ -4239,6 +4261,7 @@ var lastSendAt = 0;
     el.querySelectorAll(".w-comment-form").forEach((form) => {
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (!(await requireLogin())) return;
         const btn = form.querySelector('button[type="submit"]');
         const restore = btnBusy(btn, "sending");
         if (!restore) return; // already in flight — ignore the second tap
@@ -4296,6 +4319,7 @@ var lastSendAt = 0;
     el.querySelectorAll(".w-msg-form").forEach((form) => {
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (!(await requireLogin())) return;
         const btn = form.querySelector('button[type="submit"]');
         const restore = btnBusy(btn, "sending");
         if (!restore) return; // already in flight — ignore the second tap
@@ -5411,7 +5435,11 @@ var lastSendAt = 0;
     if (!btn) return;
     const on = Boolean(state.me);
     btn.hidden = !on;
-    if (!on) return;
+    if (!on) {
+      const panel = document.getElementById("alerts-panel");
+      if (panel) panel.hidden = true;
+      return;
+    }
     try {
       const data = await api("/api/feed");
       const events = data.events || [];
@@ -5455,6 +5483,7 @@ var lastSendAt = 0;
     if (btn && panel) {
       btn.addEventListener("click", (ev) => {
         ev.stopPropagation();
+        if (!state.me) { btn.hidden = true; panel.hidden = true; return; }
         panel.hidden = !panel.hidden;
         if (!panel.hidden) refreshAlerts();
       });
