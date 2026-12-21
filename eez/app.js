@@ -2479,7 +2479,7 @@ var lastSendAt = 0;
         ask_them:demoPool[0].ask_them, last_seen_at:demoAgo(demoPool[0].mins)
       } : null;
       var exclCount = Object.keys(excl).length;
-      if(demoPick && exclCount % 2 === 0) return {profile:demoPick};
+      if(demoPick && (!loggedIn || exclCount % 2 === 0)) return {profile:demoPick};
       try{
         var realStack = await ghApi(path, opts);
         if(realStack && realStack.profile) return realStack;
@@ -3301,11 +3301,11 @@ var lastSendAt = 0;
               <dd class="ask">${escapeHtml(p.ask_them)}</dd>
             </div>
           </dl>
-          <form class="answer-ambient" hidden>
+          ${state.me ? `<form class="answer-ambient" hidden>
             <label class="sr-only" for="answer-body">your answer</label>
             <textarea id="answer-body" name="body" required maxlength="2000" rows="3" placeholder="answer their question…"></textarea>
             <div class="answer-actions"><button class="btn primary sm" type="submit">send</button></div>
-          </form>
+          </form>` : ""}
         </div>
         <div class="slide-bar" id="slide-bar">
           <button type="button" class="btn primary sm" data-act="answer">answer</button>
@@ -3342,7 +3342,7 @@ var lastSendAt = 0;
   function bindSlide(el, profile) {
     if (!el) return;
     const box = el.querySelector(".answer-ambient");
-    const ta = box.querySelector("textarea");
+    const ta = box ? box.querySelector("textarea") : null;
     const moreBtn = el.querySelector('[data-act="more"]');
     const moreMenu = el.querySelector(".more-menu");
 
@@ -3353,7 +3353,7 @@ var lastSendAt = 0;
     }
 
     function exitAnswer() {
-      box.hidden = true;
+      if (box) box.hidden = true;
       el.classList.remove("answering");
       if (ta) ta.blur();
     }
@@ -3401,6 +3401,7 @@ var lastSendAt = 0;
       e.stopPropagation();
       closeMore();
       if (!(await requireLogin())) return;
+      if (!box || !ta) return;
       box.hidden = false;
       el.classList.add("answering");
       ta.focus();
@@ -3408,7 +3409,7 @@ var lastSendAt = 0;
 
     /* v15: ‹ back-chip removed; swipe right / swipe down / arrow keys go back. */
 
-    box.addEventListener("submit", async (e) => {
+    if (box) box.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!(await requireLogin())) return;
       const text = String(new FormData(box).get("body") || "").trim();
@@ -3428,7 +3429,7 @@ var lastSendAt = 0;
       }
     });
 
-    ta.addEventListener("keydown", (e) => {
+    if (ta) ta.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
         exitAnswer();

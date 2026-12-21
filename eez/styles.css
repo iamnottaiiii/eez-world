@@ -558,6 +558,10 @@ h2 {
   font-weight: 500;
 }
 
+.answer-ambient[hidden] {
+  display: none !important;
+}
+
 .answer-ambient {
   display: flex;
   flex-direction: column;
