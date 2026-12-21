@@ -558,7 +558,8 @@ h2 {
   font-weight: 500;
 }
 
-.answer-ambient[hidden] {
+.answer-ambient[hidden],
+.slide:not(.answering) .answer-ambient {
   display: none !important;
 }
 

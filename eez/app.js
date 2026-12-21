@@ -1362,6 +1362,7 @@ async function ghApi(path, opts){
     var s = loadSession();
     if(!s) return {user: null};
     var u = await findUserById(s.uid);
+    if(!u){ clearSession(); return {user: null}; }
     return {user: await publicUser(u)};
   }
   if(p === '/api/me' && method === 'PATCH'){
@@ -2723,7 +2724,8 @@ var lastSendAt = 0;
 
   async function refreshMe() {
     const data = await api("/api/me");
-    state.me = data.user;
+    state.me = data.user || null;
+    if (!state.me && loadSession()) clearSession();
     return state.me;
   }
 
@@ -2800,7 +2802,8 @@ var lastSendAt = 0;
   });
 
   async function requireLogin() {
-    if (state.me) return true;
+    if (state.me && loadSession()) return true;
+    state.me = null;
     showModal();
     return false;
   }
@@ -3272,6 +3275,9 @@ var lastSendAt = 0;
     state.card = profile;
     state.enterMode = mode;
     stage.innerHTML = slideHtml(profile);
+    if (!state.me || !loadSession()) {
+      stage.querySelectorAll(".answer-ambient").forEach((n) => n.remove());
+    }
     const el = stage.querySelector(".slide");
     bindSlide(el, profile);
     enterSlide(el, mode);
@@ -3301,7 +3307,7 @@ var lastSendAt = 0;
               <dd class="ask">${escapeHtml(p.ask_them)}</dd>
             </div>
           </dl>
-          ${state.me ? `<form class="answer-ambient" hidden>
+          ${state.me && loadSession() ? `<form class="answer-ambient" hidden style="display:none">
             <label class="sr-only" for="answer-body">your answer</label>
             <textarea id="answer-body" name="body" required maxlength="2000" rows="3" placeholder="answer their question…"></textarea>
             <div class="answer-actions"><button class="btn primary sm" type="submit">send</button></div>
@@ -3353,7 +3359,7 @@ var lastSendAt = 0;
     }
 
     function exitAnswer() {
-      if (box) box.hidden = true;
+      if (box) { box.hidden = true; box.style.display = "none"; }
       el.classList.remove("answering");
       if (ta) ta.blur();
     }
@@ -3403,6 +3409,7 @@ var lastSendAt = 0;
       if (!(await requireLogin())) return;
       if (!box || !ta) return;
       box.hidden = false;
+      box.style.display = "";
       el.classList.add("answering");
       ta.focus();
     });
