@@ -2093,7 +2093,7 @@ async function ghApi(path, opts){
 /* Poll the open thread without the read-mark write storm: only touch
    last_read_at when a new incoming message actually arrived. */
 async function ghThreadPoll(id){
-  if(String(id || '').indexOf('demo_') === 0){
+  if(loadSession() && String(id || '').indexOf('demo_') === 0){
     var demoFound = demoAllConvos(demoViewerId()).find(function(c){ return c.id === id; });
     return {messages: demoFound ? demoFound.messages : [], other_last_read_at: Date.now()};
   }
@@ -2147,7 +2147,7 @@ var lastSendAt = 0;
      localStorage on this device only. Nothing demo is written to the real
      eez-data backend, and real accounts and data merge in unchanged. */
   var DEMO_ME_ID = 'demo-you';
-  var DEMO_LS = 'eez_demo_v1';
+  var DEMO_LS = 'eez_demo_v2';
   function demoOff(){
     try{ return sessionStorage.getItem('eez_demo_off') === '1'; }catch(e){ return false; }
   }
@@ -2161,7 +2161,7 @@ var lastSendAt = 0;
     var s = loadSession();
     return s ? s.uid : DEMO_ME_ID;
   }
-  function isDemoViewer(){ return !loadSession() && !demoOff(); }
+  function isDemoViewer(){ return false; }
   function demoState(){
     try{
       var raw = localStorage.getItem(DEMO_LS);
@@ -2174,18 +2174,18 @@ var lastSendAt = 0;
   }
   function demoAgo(min){ return Date.now() - min * 60000; }
   var DEMO_PROFILES = [
-    {id:'demo_p1', mins:2, why_here:'demo person: here to meet people through what they actually think, not photos.', into_now:'learning to cook one new thing a week and failing at half of them.', ask_them:'what is a small skill you got good at by accident?'},
-    {id:'demo_p2', mins:9, why_here:'demo person: tired of small talk, here for real answers.', into_now:'building a tiny app at night after work.', ask_them:'what are you making that nobody has seen yet?'},
-    {id:'demo_p3', mins:18, why_here:'demo person: wants people to do things with, not just talk.', into_now:'morning walks, film photos, and learning chess badly.', ask_them:'what would you do with a free Saturday in a new city?'},
-    {id:'demo_p4', mins:34, why_here:'demo person: curious how strangers answer the same question.', into_now:'reading old letters and writing short stories.', ask_them:'what is a sentence you wish someone had said to you earlier?'},
-    {id:'demo_p5', mins:52, why_here:'demo person: here because group chats with strangers feel more honest.', into_now:'training for a first 10k, slowly.', ask_them:'what keeps you going when progress is invisible?'},
-    {id:'demo_p6', mins:81, why_here:'demo person: looking for people who build things.', into_now:'fixing up an old bike and a older laptop.', ask_them:'what is the best thing you ever repaired instead of replacing?'},
-    {id:'demo_p7', mins:130, why_here:'demo person: wants conversations that go somewhere.', into_now:'learning piano from videos, one song at a time.', ask_them:'what song do you never get tired of, and why that one?'},
-    {id:'demo_p8', mins:210, why_here:'demo person: here to answer questions and see who answers back.', into_now:'gardening on a balcony that gets almost no sun.', ask_them:'what are you growing, literally or not?'},
-    {id:'demo_p9', mins:320, why_here:'demo person: likes meeting people without knowing what they look like first.', into_now:'studying a new language with a notebook full of mistakes.', ask_them:'what word in another language describes your life right now?'},
-    {id:'demo_p10', mins:470, why_here:'demo person: here for the weekly challenge and the people in it.', into_now:'drawing one page a day, no erasing allowed.', ask_them:'what rule did you give yourself that actually helped?'},
-    {id:'demo_p11', mins:720, why_here:'demo person: wants friends who are into making stuff.', into_now:'sewing, thrifting, and turning old shirts into bags.', ask_them:'what did you make with your hands lately?'},
-    {id:'demo_p12', mins:1500, why_here:'demo person: checking if strangers can still surprise them.', into_now:'night drives, playlists, and planning a small trip.', ask_them:'where would you drive if you had one free tank of gas?'}
+    {id:'demo_p1', mins:2, why_here:'Here to meet people through what they actually think, not photos.', into_now:'learning to cook one new thing a week and failing at half of them.', ask_them:'what is a small skill you got good at by accident?'},
+    {id:'demo_p2', mins:9, why_here:'Tired of small talk, here for real answers.', into_now:'building a tiny app at night after work.', ask_them:'what are you making that nobody has seen yet?'},
+    {id:'demo_p3', mins:18, why_here:'Wants people to do things with, not just talk.', into_now:'morning walks, film photos, and learning chess badly.', ask_them:'what would you do with a free Saturday in a new city?'},
+    {id:'demo_p4', mins:34, why_here:'Curious how strangers answer the same question.', into_now:'reading old letters and writing short stories.', ask_them:'what is a sentence you wish someone had said to you earlier?'},
+    {id:'demo_p5', mins:52, why_here:'Here because group chats with strangers feel more honest.', into_now:'training for a first 10k, slowly.', ask_them:'what keeps you going when progress is invisible?'},
+    {id:'demo_p6', mins:81, why_here:'Looking for people who build things.', into_now:'fixing up an old bike and a older laptop.', ask_them:'what is the best thing you ever repaired instead of replacing?'},
+    {id:'demo_p7', mins:130, why_here:'Wants conversations that go somewhere.', into_now:'learning piano from videos, one song at a time.', ask_them:'what song do you never get tired of, and why that one?'},
+    {id:'demo_p8', mins:210, why_here:'Here to answer questions and see who answers back.', into_now:'gardening on a balcony that gets almost no sun.', ask_them:'what are you growing, literally or not?'},
+    {id:'demo_p9', mins:320, why_here:'Likes meeting people without knowing what they look like first.', into_now:'studying a new language with a notebook full of mistakes.', ask_them:'what word in another language describes your life right now?'},
+    {id:'demo_p10', mins:470, why_here:'Here for the weekly challenge and the people in it.', into_now:'drawing one page a day, no erasing allowed.', ask_them:'what rule did you give yourself that actually helped?'},
+    {id:'demo_p11', mins:720, why_here:'Wants friends who are into making stuff.', into_now:'sewing, thrifting, and turning old shirts into bags.', ask_them:'what did you make with your hands lately?'},
+    {id:'demo_p12', mins:1500, why_here:'Checking if strangers can still surprise them.', into_now:'night drives, playlists, and planning a small trip.', ask_them:'where would you drive if you had one free tank of gas?'}
   ];
   function demoProfileById(id){
     return DEMO_PROFILES.find(function(x){ return x.id === id; }) || null;
@@ -2242,7 +2242,7 @@ var lastSendAt = 0;
     ]}
   ];
   var DEMO_WEEKLY = [
-    {id:'demo_w1', marker:'teal-circle', mins:300, body:'demo share: i cooked for my neighbors this week. simple rice, big talk. we stayed outside till dark.', comments:[
+    {id:'demo_w1', marker:'teal-circle', mins:300, body:'I cooked for my neighbors this week. simple rice, big talk. we stayed outside till dark.', comments:[
       {id:'demo_wc11', marker:'amber-star', body:'food does what apps try to do. who cooked what?', mine:false},
       {id:'demo_wc12', marker:'sage-wave', body:'this is the whole point of the weekly, i swear.', mine:false}
     ]},
@@ -2270,39 +2270,39 @@ var lastSendAt = 0;
       return {id:id, kind:kind || 'user', body:body, sender_id:sender, created_at:demoAgo(mins)};
     }
     return [
-      {id:'demo_c1', title:'demo chat: what skill did you get good at by accident?', ask:'what is a small skill you got good at by accident?', unread:true, mins:12, messages:[
+      {id:'demo_c1', title:'what skill did you get good at by accident?', ask:'what is a small skill you got good at by accident?', unread:true, mins:12, messages:[
         m('demo_m11','demo_p1','you asked what skill i got good at by accident. typing. games as a kid, now i type faster than i think.',180),
         m('demo_m12',viewer,'that counts. mine is remembering song lyrics i heard once in 2016.',150),
         m('demo_m13','demo_p1','okay that is a real skill. what song is stuck in your head right now?',12)
       ]},
-      {id:'demo_c2', title:'demo group chat: friday builders', ask:'what are you making that nobody has seen yet?', unread:true, mins:26, messages:[
-        m('demo_m20','system','demo group chat',400,'system'),
+      {id:'demo_c2', title:'friday builders', ask:'what are you making that nobody has seen yet?', unread:true, mins:26, messages:[
+        m('demo_m20','system','friday builders',400,'system'),
         m('demo_m21','demo_p2','friday check in. i shipped the ugly version. it works.',300),
         m('demo_m22','demo_p6','i fixed the bike and rode it to buy parts for the laptop. full circle.',240),
         m('demo_m23',viewer,'both of you actually finished something. i am taking notes.',120),
         m('demo_m24','demo_p10','drawing page 19 done. no erasing. it is getting easier.',60),
         m('demo_m25','demo_p2','same time next friday. bring one win each.',26)
       ]},
-      {id:'demo_c3', title:'demo chat: weekly share', ask:'', weekly:true, unread:false, mins:95, messages:[
+      {id:'demo_c3', title:'your weekly share', ask:'', weekly:true, unread:false, mins:95, messages:[
         m('demo_m31','demo_p5','your weekly share about not stopping on the run. i needed that today.',200),
         m('demo_m32',viewer,'slow counts. that is the whole secret.',180),
         m('demo_m33','demo_p5','going again tomorrow morning. will report back.',95)
       ]},
-      {id:'demo_c4', title:'demo chat: a sentence you needed earlier', ask:'what is a sentence you wish someone had said to you earlier?', unread:false, mins:300, messages:[
+      {id:'demo_c4', title:'a sentence you needed earlier', ask:'what is a sentence you wish someone had said to you earlier?', unread:false, mins:300, messages:[
         m('demo_m41',viewer,'you do not have to earn rest. that is the sentence.',500),
         m('demo_m42','demo_p4','i read that three times. thank you.',460),
         m('demo_m43','demo_p4','mine is: start before you feel ready. ready is a rumor.',300)
       ]},
-      {id:'demo_c5', title:'demo chat: free saturday, new city', ask:'what would you do with a free Saturday in a new city?', unread:false, mins:700, messages:[
+      {id:'demo_c5', title:'free saturday, new city', ask:'what would you do with a free Saturday in a new city?', unread:false, mins:700, messages:[
         m('demo_m51','demo_p3','walk till i get lost, then eat wherever the line is longest.',900),
         m('demo_m52',viewer,'the longest line rule has never failed me either.',820),
         m('demo_m53','demo_p3','next city, we compare notes here.',700)
       ]},
-      {id:'demo_c6', title:'demo chat: the song you never skip', ask:'what song do you never get tired of, and why that one?', unread:false, mins:1300, messages:[
+      {id:'demo_c6', title:'the song you never skip', ask:'what song do you never get tired of, and why that one?', unread:false, mins:1300, messages:[
         m('demo_m61','demo_p7','there is one piano song i play every morning. it makes the day feel started.',1500),
         m('demo_m62',viewer,'morning songs are load bearing. i get it.',1400)
       ]},
-      {id:'demo_c7', title:'demo chat: waiting on a reply', ask:'what are you growing, literally or not?', unread:false, waiting:true, mins:2000, messages:[
+      {id:'demo_c7', title:'waiting on a reply', ask:'what are you growing, literally or not?', unread:false, waiting:true, mins:2000, messages:[
         m('demo_m71',viewer,'your balcony garden with no sun. what actually survived?',2000)
       ]}
     ];
@@ -2355,8 +2355,8 @@ var lastSendAt = 0;
     var d = demoState();
     var p = d.profile || {};
     return {
-      id:DEMO_ME_ID, username:'demo', email:'', handle:'demo',
-      why_here:p.why_here || 'demo account: here to see how eez feels when it is full of people.',
+      id:DEMO_ME_ID, username:'just_here', email:'', handle:'just_here',
+      why_here:p.why_here || 'Here to meet people through what they actually think, not photos.',
       into_now:p.into_now || 'walking through home, q&a, weekly, and inbox.',
       ask_them:p.ask_them || 'what would you build first if this was yours?',
       quiet_mode:!!p.quiet_mode, stack_sort:p.stack_sort || 'active',
@@ -2410,11 +2410,11 @@ var lastSendAt = 0;
   }
   function demoFeed(){
     return [
-      {id:'demo_f1', kind:'message', summary:'demo: new message in friday builders', title:'demo: new message', ref_id:'demo_c2', created_at:demoAgo(26), seen:false},
-      {id:'demo_f2', kind:'message', summary:'demo: someone answered your card', title:'demo: someone answered your card', ref_id:'demo_c1', created_at:demoAgo(12), seen:false},
-      {id:'demo_f3', kind:'answer', summary:'demo: someone answered your question', title:'demo: someone answered your question', ref_id:'demo_q1', created_at:demoAgo(140), seen:false},
-      {id:'demo_f4', kind:'message', summary:'demo: someone messaged you from weekly', title:'demo: someone messaged you from weekly', ref_id:'demo_c3', created_at:demoAgo(200), seen:false},
-      {id:'demo_f5', kind:'answer', summary:'demo: a reply on your answer', title:'demo: a reply on your answer', ref_id:'demo_q6', created_at:demoAgo(600), seen:false}
+      {id:'demo_f1', kind:'message', summary:'new message in friday builders', title:'new message', ref_id:'demo_c2', created_at:demoAgo(26), seen:false},
+      {id:'demo_f2', kind:'message', summary:'someone answered your card', title:'someone answered your card', ref_id:'demo_c1', created_at:demoAgo(12), seen:false},
+      {id:'demo_f3', kind:'answer', summary:'someone answered your question', title:'someone answered your question', ref_id:'demo_q1', created_at:demoAgo(140), seen:false},
+      {id:'demo_f4', kind:'message', summary:'someone messaged you from weekly', title:'someone messaged you from weekly', ref_id:'demo_c3', created_at:demoAgo(200), seen:false},
+      {id:'demo_f5', kind:'answer', summary:'a reply on your answer', title:'a reply on your answer', ref_id:'demo_q6', created_at:demoAgo(600), seen:false}
     ];
   }
   function isDemoId(id){ return String(id || '').indexOf('demo_') === 0; }
@@ -2430,16 +2430,13 @@ var lastSendAt = 0;
     if(opts.body != null && typeof opts.body === 'string' && opts.body !== ''){
       try{ json = JSON.parse(opts.body); }catch(e){ json = {}; }
     }
+    var loggedIn = !!loadSession();
     var viewer = demoViewerId();
     var demoViewer = isDemoViewer();
     var d = demoState();
 
     if(p === '/api/me' && method === 'GET'){
-      if(loadSession()){
-        var real = await ghApi(path, opts);
-        if(real && real.user) return real;
-      }
-      return {user: demoOff() ? null : demoUser()};
+      return ghApi(path, opts);
     }
     if(p === '/api/me' && method === 'PATCH' && demoViewer){
       d.profile = Object.assign({}, d.profile || {}, json || {});
@@ -2460,7 +2457,6 @@ var lastSendAt = 0;
       return auth;
     }
     if(p === '/api/auth/logout' && method === 'POST'){
-      if(demoViewer){ demoSetOff(true); return {}; }
       return ghApi(path, opts);
     }
     if(p === '/api/upload' && method === 'POST' && demoViewer){
@@ -2486,7 +2482,7 @@ var lastSendAt = 0;
       return {profile:demoPick};
     }
     if((p === '/api/stack/skip' || p === '/api/stack/block' || p === '/api/stack/report') && method === 'POST'
-        && json && isDemoId(json.id)){
+        && json && isDemoId(json.id) && (p === '/api/stack/skip' || loggedIn)){
       if(p !== '/api/stack/skip'){
         d.blocked = d.blocked || [];
         if(d.blocked.indexOf(json.id) < 0) d.blocked.push(json.id);
@@ -2543,10 +2539,10 @@ var lastSendAt = 0;
       var realW = null;
       try{ realW = await ghApi(path, opts); }catch(e){}
       var prompt = (realW && realW.prompt) || {id:'demo_prompt', text:'what did you make this week that surprised you?'};
-      var hasShared = demoViewer ? true : !!(realW && realW.has_shared);
+      var hasShared = loggedIn ? true : !!(realW && realW.has_shared);
       var shares = [];
       if(hasShared){
-        shares = demoWeeklyShares(demoViewer).concat((realW && realW.shares) || []);
+        shares = demoWeeklyShares(false).concat((realW && realW.shares) || []);
       }
       return {
         week_id:(realW && realW.week_id) || 'demo-week',
@@ -2572,7 +2568,7 @@ var lastSendAt = 0;
     }
     if((p === '/api/conversations/from-card' || p === '/api/conversations/from-weekly') && method === 'POST'){
       var recip = String((json && (json.recipient_id || json.share_id)) || '');
-      if(demoViewer || isDemoId(recip)){
+      if(loggedIn && isDemoId(recip)){
         var person = demoProfileById(recip);
         var cid = 'demo_cnew_' + (recip || 'chat').replace(/[^a-z0-9_]/gi, '');
         d.newConvos = d.newConvos || [];
@@ -2589,7 +2585,7 @@ var lastSendAt = 0;
         }else{
           d.newConvos.unshift({
             id:cid,
-            title:'demo chat: ' + (person ? person.ask_them : 'new conversation'),
+            title:(person ? person.ask_them : 'new conversation'),
             ask:person ? person.ask_them : '', unread:false, waiting:true, mins:0,
             messages:[first]
           });
@@ -2598,18 +2594,16 @@ var lastSendAt = 0;
         return {conversation_id:cid};
       }
     }
-    if(p === '/api/conversations' && method === 'GET'){
+    if(p === '/api/conversations' && method === 'GET' && loggedIn){
       var realConvos = [];
-      if(loadSession()){
-        try{ realConvos = (await ghApi(path, opts)).conversations || []; }catch(e){}
-      }
+      try{ realConvos = (await ghApi(path, opts)).conversations || []; }catch(e){}
       var demoConvos = demoAllConvos(viewer).map(function(c){ return demoConvoView(c, viewer); });
       var all = demoConvos.concat(realConvos);
       all.sort(function(a,b){ return b.last_activity_at - a.last_activity_at; });
       return {conversations:all};
     }
     var threadM = /^\/api\/conversations\/([^/]+)$/.exec(p);
-    if(threadM && isDemoId(threadM[1])){
+    if(threadM && loggedIn && isDemoId(threadM[1])){
       if(method === 'GET'){
         var found = demoAllConvos(viewer).find(function(c){ return c.id === threadM[1]; });
         if(!found) throw Object.assign(new Error('not found'), {status:404});
@@ -2626,7 +2620,7 @@ var lastSendAt = 0;
       }
     }
     var msgM = /^\/api\/conversations\/([^/]+)\/messages$/.exec(p);
-    if(msgM && method === 'POST' && isDemoId(msgM[1])){
+    if(msgM && method === 'POST' && loggedIn && isDemoId(msgM[1])){
       var msg = {
         id:'demo_mm' + Date.now().toString(36), kind:'user',
         body:String((json && json.body) || ''), sender_id:viewer, created_at:Date.now()
@@ -2638,20 +2632,20 @@ var lastSendAt = 0;
       return {message:msg};
     }
     var prefsM = /^\/api\/conversations\/([^/]+)\/prefs$/.exec(p);
-    if(prefsM && method === 'PATCH' && isDemoId(prefsM[1])){
+    if(prefsM && method === 'PATCH' && loggedIn && isDemoId(prefsM[1])){
       d.prefs = d.prefs || {};
       d.prefs[prefsM[1]] = Object.assign({}, d.prefs[prefsM[1]] || {}, json || {});
       demoSave(d);
       return {};
     }
     var titleM = /^\/api\/conversations\/([^/]+)\/title$/.exec(p);
-    if(titleM && method === 'PATCH' && isDemoId(titleM[1])){
+    if(titleM && method === 'PATCH' && loggedIn && isDemoId(titleM[1])){
       d.titles = d.titles || {};
       d.titles[titleM[1]] = String((json && json.title) || '').trim().slice(0, 80);
       demoSave(d);
       return {custom_title:d.titles[titleM[1]]};
     }
-    if(p === '/api/bookmarks' && method === 'GET'){
+    if(p === '/api/bookmarks' && method === 'GET' && loggedIn){
       var removedBm = d.removedBookmarks || [];
       var seedBm = ['demo_p2','demo_p7'].concat(d.bookmarks || [])
         .filter(function(id, i, arr){ return arr.indexOf(id) === i && removedBm.indexOf(id) < 0; })
@@ -2665,7 +2659,7 @@ var lastSendAt = 0;
       }
       return {bookmarks:seedBm.concat(realBm)};
     }
-    if(p === '/api/bookmarks' && method === 'POST' && json && isDemoId(json.id)){
+    if(p === '/api/bookmarks' && method === 'POST' && loggedIn && json && isDemoId(json.id)){
       d.bookmarks = d.bookmarks || [];
       if(d.bookmarks.indexOf(json.id) < 0) d.bookmarks.push(json.id);
       d.removedBookmarks = (d.removedBookmarks || []).filter(function(x){ return x !== json.id; });
@@ -2673,7 +2667,7 @@ var lastSendAt = 0;
       return {};
     }
     var bmdM = /^\/api\/bookmarks\/([^/]+)$/.exec(p);
-    if(bmdM && method === 'DELETE' && isDemoId(decodeURIComponent(bmdM[1]))){
+    if(bmdM && method === 'DELETE' && loggedIn && isDemoId(decodeURIComponent(bmdM[1]))){
       var bmid = decodeURIComponent(bmdM[1]);
       d.bookmarks = (d.bookmarks || []).filter(function(x){ return x !== bmid; });
       d.removedBookmarks = d.removedBookmarks || [];
@@ -2681,7 +2675,7 @@ var lastSendAt = 0;
       demoSave(d);
       return {};
     }
-    if(p === '/api/blocks' && method === 'GET'){
+    if(p === '/api/blocks' && method === 'GET' && loggedIn){
       var removedBl = d.removedBlocks || [];
       var demoBlocks = ['demo_p12'].concat(d.blocked || [])
         .filter(function(id, i, arr){ return arr.indexOf(id) === i && removedBl.indexOf(id) < 0; })
@@ -2696,7 +2690,7 @@ var lastSendAt = 0;
       return {blocks:demoBlocks.concat(realBlocks)};
     }
     var blkM = /^\/api\/blocks\/([^/]+)$/.exec(p);
-    if(blkM && method === 'DELETE' && isDemoId(decodeURIComponent(blkM[1]))){
+    if(blkM && method === 'DELETE' && loggedIn && isDemoId(decodeURIComponent(blkM[1]))){
       var blid = decodeURIComponent(blkM[1]);
       d.blocked = (d.blocked || []).filter(function(x){ return x !== blid; });
       d.removedBlocks = d.removedBlocks || [];
@@ -2704,11 +2698,9 @@ var lastSendAt = 0;
       demoSave(d);
       return {};
     }
-    if(p === '/api/feed' && method === 'GET'){
+    if(p === '/api/feed' && method === 'GET' && loggedIn){
       var realFeed = [];
-      if(loadSession()){
-        try{ realFeed = (await ghApi(path, opts)).events || []; }catch(e){}
-      }
+      try{ realFeed = (await ghApi(path, opts)).events || []; }catch(e){}
       var events = demoFeed().concat(realFeed.map(function(e){
         return Object.assign({}, e, {summary:e.summary || e.title || ''});
       }));
